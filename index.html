@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>かぶの信号機ナビ（自動更新版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-sky-50 text-slate-800 font-sans">
+  <header class="bg-white shadow-sm sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-2xl font-bold text-sky-700">🚦 かぶの信号機ナビ</h1>
+        <p class="text-xs text-slate-500">日本じゅうの会社を、信号機でかんたんチェック！</p>
+      </div>
+      <div id="updateInfo" class="text-sm font-medium bg-sky-100 text-sky-800 px-3 py-1 rounded-full">
+        データを読み込み中...
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6">
+    <!-- 検索＆フィルター -->
+    <div class="bg-white p-4 rounded-2xl shadow-sm mb-6 flex flex-col sm:flex-row gap-3">
+      <input type="text" id="searchInput" placeholder="会社名や4ケタの数字でさがす（例：トヨタ、7203）"
+        class="flex-1 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-sky-400">
+      <div class="flex gap-2">
+        <button onclick="setFilter('all')" class="filter-btn px-3 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold">すべて</button>
+        <button onclick="setFilter('green')" class="filter-btn px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-bold">🟢 チャンス</button>
+        <button onclick="setFilter('yellow')" class="filter-btn px-3 py-2 rounded-xl bg-amber-100 text-amber-800 text-sm font-bold">🟡 ようす見</button>
+        <button onclick="setFilter('red')" class="filter-btn px-3 py-2 rounded-xl bg-rose-100 text-rose-800 text-sm font-bold">🔴 高いかも</button>
+      </div>
+    </div>
+
+    <!-- 一覧表示（重くならないよう最初は60社ずつ表示） -->
+    <div id="stockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+    <div class="text-center mt-8">
+      <button id="loadMoreBtn" onclick="loadMore()" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-bold px-6 py-3 rounded-full shadow">
+        もっと見る 👇
+      </button>
+    </div>
+  </main>
+
+  <script>
+    let allStocks = [];
+    let currentFilter = 'all';
+    let displayLimit = 60;
+
+    async function loadData() {
+      try {
+        const res = await fetch('./stocks.json?t=' + Date.now());
+        if (!res.ok) throw new Error('まだデータがありません');
+        const data = await res.json();
+        allStocks = data.stocks || [];
+        document.getElementById('updateInfo').textContent =
+          `データ日付: ${data.updated_at}（全 ${data.total_count} 社）`;
+        render();
+      } catch (e) {
+        document.getElementById('updateInfo').textContent = 'データ準備中（自動更新ボタンを1回押してね）';
+        document.getElementById('stockGrid').innerHTML = `
+          <div class="col-span-full bg-white p-6 rounded-2xl text-center text-slate-600">
+            まだ株価データ（stocks.json）が作られていません。<br>
+            GitHubの「Actions」タブから手動で1回実行すると、全社のデータが表示されます！
+          </div>`;
+      }
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      displayLimit = 60;
+      render();
+    }
+
+    function loadMore() {
+      displayLimit += 60;
+      render();
+    }
+
+    function render() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = allStocks.filter(s => {
+        const matchF = currentFilter === 'all' || s.signal === currentFilter;
+        const matchQ = !q || s.name.toLowerCase().includes(q) || s.code.includes(q);
+        return matchF && matchQ;
+      });
+
+      const grid = document.getElementById('stockGrid');
+      const slice = filtered.slice(0, displayLimit);
+
+      grid.innerHTML = slice.map(s => {
+        const badgeClass = s.signal === 'green' ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : s.signal === 'red' ? 'bg-rose-100 text-rose-800 border-rose-300'
+          : 'bg-amber-100 text-amber-800 border-amber-300';
+        const emoji = s.signal === 'green' ? '🟢' : s.signal === 'red' ? '🔴' : '🟡';
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 hover:shadow-md transition">
+            <div class="flex justify-between items-start gap-2 mb-2">
+              <div>
+                <span class="text-xs text-slate-400 font-mono">${s.code} / ${s.sector}</span>
+                <h2 class="font-bold text-slate-800 leading-tight">${s.name}</h2>
+              </div>
+              <span class="text-xs font-bold px-2 py-1 rounded-full border ${badgeClass} whitespace-nowrap">
+                ${emoji} ${s.label}
+              </span>
+            </div>
+            <div class="flex items-baseline justify-between mt-3">
+              <div class="text-xl font-bold">${s.price.toLocaleString()} <span class="text-xs font-normal text-slate-500">円</span></div>
+              <div class="text-sm font-bold ${s.change >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                ${s.change >= 0 ? '+' : ''}${s.change}%
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg">${s.reason}</p>
+            <div class="mt-3 flex justify-end">
+              <a href="https://finance.yahoo.co.jp/quote/${s.code}.T" target="_blank" rel="noopener"
+                class="text-xs text-sky-600 hover:underline font-bold">
+                おとな向け：Yahoo!ファイナンスで見る ↗
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('loadMoreBtn').classList.toggle('hidden', filtered.length <= displayLimit);
+    }
+
+    document.getElementById('searchInput').addEventListener('input', () => {
+      displayLimit = 60;
+      render();
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
