@@ -1,0 +1,38 @@
+name: Auto Update Stocks
+
+on:
+  schedule:
+    # 毎日 日本時間 18:00（UTC 9:00）に自動実行
+    - cron: '0 9 * * *'
+  workflow_dispatch: # 手動でもすぐテスト実行できるボタンを追加
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: リポジトリを読み込む
+        uses: actions/checkout@v4
+
+      - name: Pythonを準備する
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 必要な部品を入れる
+        run: pip install requests
+
+      - name: 株価データを自動更新する
+        env:
+          JQUANTS_EMAIL: ${{ secrets.JQUANTS_EMAIL }}
+          JQUANTS_PASSWORD: ${{ secrets.JQUANTS_PASSWORD }}
+        run: python update_stocks.py
+
+      - name: 更新したデータを保存する
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add stocks.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto update stocks.json" && git push)
