@@ -1,27 +1,11 @@
 import json
 import os
-import requests
 from datetime import datetime, timedelta
+import requests
 
-# GitHubの金庫（Secrets）から認証情報を読み込む
-EMAIL = os.environ.get("JQUANTS_EMAIL")
-PASSWORD = os.environ.get("JQUANTS_PASSWORD")
+# GitHub Secrets から V2 用の API キーを読み込む
+API_KEY = os.environ.get("JQUANTS_API_KEY")
 
-def get_id_token():
-    # 1. リフレッシュトークンを取得
-    r_auth = requests.post(
-        "https://api.jquants.com/v1/token/auth_user",
-        json={"mailaddress": EMAIL, "password": PASSWORD}
-    )
-    r_auth.raise_for_status()
-    refresh_token = r_auth.json()["refreshToken"]
-
-    # 2. IDトークンを取得
-    r_refresh = requests.post(
-        f"https://api.jquants.com/v1/token/auth_refresh?refreshtoken={refresh_token}"
-    )
-    r_refresh.raise_for_status()
-    return r_refresh.json()["idToken"]
 
 def judge_signal(change_rate):
     # シンプルで子どもにも分かりやすい判定ルール
@@ -32,65 +16,107 @@ def judge_signal(change_rate):
     else:
         return "yellow", "ようす見", "いつものねだんくらい。おちついているよ。"
 
+
+def pick_list(payload, *keys):
+    if not isinstance(payload, dict):
+        return []
+    for k in keys:
+        val = payload.get(k)
+        if isinstance(val, list):
+            return val
+    return []
+
+
 def main():
-    token = get_id_token()
-    headers = {"Authorization": f"Bearer {token}"}
+    if not API_KEY:
+        raise RuntimeError("環境変数 JQUANTS_API_KEY が設定されていません。")
 
-    # 1. 日本の全上場会社のリストを取得
-    res_info = requests.get("https://api.jquants.com/v1/listed/info", headers=headers)
+    headers = {"x-api-key": API_KEY}
+
+    # 1. 上場銘柄マスタを取得（V2）
+    res_info = requests.get(
+        "https://api.jquants.com/v2/equities/master",
+        headers=headers,
+        timeout=30,
+    )
     res_info.raise_for_status()
-    companies = {item["Code"]: item for item in res_info.json().get("info", [])}
+    info_list = pick_list(res_info.json(), "data", "info")
+    companies = {}
+    for item in info_list:
+        code = item.get("Code") or item.get("code")
+        if code:
+            companies[str(code)] = item
 
-    # 2. 最新の株価データを取得（無料プランの制限を考慮し、直近で取得できる日を探す）
-    # ※有料プランの場合は当日の日付から取得されます
+    # 2. 最新の株価データを取得（V2）
     today = datetime.now()
     quotes = []
     target_date = ""
 
-    # 念のため直近から130日前までさかのぼって、データがある最新日を探す
     for days_ago in [0, 1, 2, 3, 85, 90, 95, 100]:
         d_str = (today - timedelta(days=days_ago)).strftime("%Y%m%d")
         res_q = requests.get(
-            f"https://api.jquants.com/v1/prices/daily_quotes?date={d_str}",
-            headers=headers
+            "https://api.jquants.com/v2/equities/bars/daily",
+            params={"date": d_str},
+            headers=headers,
+            timeout=30,
         )
-        if res_q.status_code == 200 and res_q.json().get("daily_quotes"):
-            quotes = res_q.json()["daily_quotes"]
-            target_date = d_str
-            break
+        if res_q.status_code == 200:
+            rows = pick_list(res_q.json(), "data", "daily_quotes")
+            if rows:
+                quotes = rows
+                target_date = d_str
+                break
 
     output_list = []
     for q in quotes:
-        code = q.get("Code")
+        raw_code = q.get("Code") or q.get("code")
+        if not raw_code:
+            continue
+        code = str(raw_code)
         comp = companies.get(code)
         if not comp:
             continue
 
-        open_p = q.get("Open")
-        close_p = q.get("Close")
-        if not open_p or not close_p or open_p == 0:
+        open_p = q.get("Open") if q.get("Open") is not None else q.get("O")
+        close_p = q.get("Close") if q.get("Close") is not None else q.get("C")
+        if not open_p or not close_p or float(open_p) == 0:
             continue
 
-        # 値動きの割合（％）を計算
-        change_rate = round(((close_p - open_p) / open_p) * 100, 2)
+        open_f = float(open_p)
+        close_f = float(close_p)
+        change_rate = round(((close_f - open_f) / open_f) * 100, 2)
         signal, label, reason = judge_signal(change_rate)
+
+        name = comp.get("CompanyName") or comp.get("CoName") or ""
+        sector = (
+            comp.get("Sector17CodeName")
+            or comp.get("S17Nm")
+            or comp.get("S17")
+            or "その他"
+        )
+        market = (
+            comp.get("MarketCodeName")
+            or comp.get("MktNm")
+            or comp.get("Mkt")
+            or ""
+        )
 
         output_list.append({
             "code": code[:4],
-            "name": comp.get("CompanyName", ""),
-            "sector": comp.get("Sector17CodeName", "その他"),
-            "market": comp.get("MarketCodeName", ""),
-            "price": int(close_p),
+            "name": name,
+            "sector": sector,
+            "market": market,
+            "price": int(round(close_f)),
             "change": change_rate,
             "signal": signal,
             "label": label,
-            "reason": reason
+            "reason": reason,
         })
 
     result = {
         "updated_at": target_date,
         "total_count": len(output_list),
-        "stocks": output_list
+        "stocks": output_list,
     }
 
     with open("stocks.json", "w", encoding="utf-8") as f:
@@ -98,5 +124,7 @@ def main():
 
     print(f"更新完了！ {target_date} のデータ {len(output_list)}社 を保存しました。")
 
+
 if __name__ == "__main__":
     main()
+
