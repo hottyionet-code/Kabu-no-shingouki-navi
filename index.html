@@ -8,19 +8,21 @@
 </head>
 <body class="bg-sky-50 text-slate-800 font-sans">
   <header class="bg-white shadow-sm sticky top-0 z-10">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-xl sm:text-2xl font-bold text-sky-700">🚦 かぶの信号機ナビ</h1>
         <p class="text-xs text-slate-500">日本じゅうの会社を、信号機でかんたんチェック！</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <label for="levelSelect" class="text-xs font-bold text-slate-600">表示レベル：</label>
-        <select id="levelSelect" onchange="setLevel(this.value)"
-          class="text-sm font-bold bg-sky-50 border border-sky-200 text-sky-900 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-400">
-          <option value="beginner">🌱 初級（はじめて）</option>
-          <option value="intermediate">🌿 中級（もっと知る）</option>
-          <option value="advanced">🌳 上級（くわしく見る）</option>
-        </select>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <label for="levelSelect" class="text-sm font-bold text-slate-700 whitespace-nowrap">レベル：</label>
+          <select id="levelSelect" onchange="setLevel(this.value)"
+            class="flex-1 sm:flex-none text-base font-bold bg-sky-50 border-2 border-sky-300 text-sky-900 rounded-xl px-4 py-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer">
+            <option value="beginner">🌱 初級（はじめて）</option>
+            <option value="intermediate">🌿 中級（もっと知る）</option>
+            <option value="advanced">🌳 上級（くわしく見る）</option>
+          </select>
+        </div>
         <div id="updateInfo" class="text-xs font-medium bg-slate-100 text-slate-700 px-3 py-1.5 rounded-full">
           データ確認中...
         </div>
@@ -29,13 +31,6 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-4 py-5 space-y-5">
-    <!-- リアルタイムではない注意書き -->
-    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed">
-      <strong class="font-bold">⚠️ 注意書き：</strong>
-      ここに表示される株価は<strong>いま現在（リアルタイム）のものではありません</strong>。
-      現在の契約範囲にあわせた<strong id="noticeDate">基準日（2026-09-30 頃）</strong>時点のデータです。信号機は学習用の目安であり、売買をすすめるものではありません。
-    </div>
-
     <!-- きょうの市場のお天気（自動計算） -->
     <section class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-sky-100">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -72,7 +67,7 @@
     <!-- やさしい用語説明（レベルに応じて中身が変わる） -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <button type="button" onclick="toggleGlossary()"
-        class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+        class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
         <div>
           <h2 id="glossaryHeading" class="font-bold text-slate-800 text-sm sm:text-base">📖 やさしい用語説明（初級）</h2>
           <p id="glossarySub" class="text-xs text-slate-500">タップして、きほんの言葉を確認できます</p>
@@ -138,26 +133,47 @@
       </div>
     </section>
 
-    <!-- 検索＆フィルター -->
-    <div class="bg-white p-4 rounded-2xl shadow-sm flex flex-col sm:flex-row gap-3">
-      <input type="text" id="searchInput" placeholder="会社名や4ケタの数字でさがす（例：トヨタ、7203）"
-        class="flex-1 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-sky-400">
-      <div class="flex flex-wrap gap-2">
-        <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold">すべて</button>
-        <button onclick="setFilter('green')" data-filter="green" class="filter-btn px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-bold">🟢 チャンス</button>
-        <button onclick="setFilter('yellow')" data-filter="yellow" class="filter-btn px-3 py-2 rounded-xl bg-amber-100 text-amber-800 text-sm font-bold">🟡 ようす見</button>
-        <button onclick="setFilter('red')" data-filter="red" class="filter-btn px-3 py-2 rounded-xl bg-rose-100 text-rose-800 text-sm font-bold">🔴 高いかも</button>
-      </div>
-    </div>
-
-    <!-- 企業一覧 -->
-    <div id="stockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-
-    <div class="text-center">
-      <button id="loadMoreBtn" onclick="loadMore()" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-bold px-6 py-3 rounded-full shadow">
-        もっと見る 👇
+    <!-- 企業一覧（タップで開く開閉式） -->
+    <section class="bg-white rounded-2xl shadow-sm border border-sky-100 overflow-hidden">
+      <button type="button" onclick="toggleCompanies()"
+        class="w-full px-5 py-4 flex items-center justify-between text-left bg-sky-600 hover:bg-sky-700 text-white transition">
+        <div>
+          <h2 class="font-bold text-base sm:text-lg">🏢 全部の会社を見てみよう</h2>
+          <p id="companiesSub" class="text-xs text-sky-100 mt-0.5">タップして、検索・信号機フィルター・各社の株価を表示します</p>
+        </div>
+        <span id="companiesArrow" class="font-bold text-xl">＋</span>
       </button>
-    </div>
+
+      <div id="companiesPanel" class="hidden p-4 sm:p-5 space-y-4 bg-sky-50/40">
+        <!-- リアルタイムではない注意書き（各企業株価のすぐ上に配置） -->
+        <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed">
+          <strong class="font-bold">⚠️ 注意書き：</strong>
+          ここに表示される株価は<strong>いま現在（リアルタイム）のものではありません</strong>。
+          現在の契約範囲にあわせた<strong id="noticeDate">基準日（2026-09-30 頃）</strong>時点のデータです。信号機は学習用の目安であり、売買をすすめるものではありません。
+        </div>
+
+        <!-- 検索＆フィルター -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm flex flex-col sm:flex-row gap-3">
+          <input type="text" id="searchInput" placeholder="会社名や4ケタの数字でさがす（例：トヨタ、7203）"
+            class="flex-1 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-sky-400">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold">すべて</button>
+            <button onclick="setFilter('green')" data-filter="green" class="filter-btn px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-bold">🟢 チャンス</button>
+            <button onclick="setFilter('yellow')" data-filter="yellow" class="filter-btn px-3 py-2 rounded-xl bg-amber-100 text-amber-800 text-sm font-bold">🟡 ようす見</button>
+            <button onclick="setFilter('red')" data-filter="red" class="filter-btn px-3 py-2 rounded-xl bg-rose-100 text-rose-800 text-sm font-bold">🔴 高いかも</button>
+          </div>
+        </div>
+
+        <!-- 企業カード一覧 -->
+        <div id="stockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <div class="text-center pt-2">
+          <button id="loadMoreBtn" onclick="loadMore()" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-bold px-6 py-3 rounded-full shadow">
+            もっと見る 👇
+          </button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="max-w-5xl mx-auto px-4 pb-8 text-center text-xs text-slate-500">
@@ -278,6 +294,13 @@
       arrow.textContent = isHidden ? '＋' : '－';
     }
 
+    function toggleCompanies() {
+      const panel = document.getElementById('companiesPanel');
+      const arrow = document.getElementById('companiesArrow');
+      const isHidden = panel.classList.toggle('hidden');
+      arrow.textContent = isHidden ? '＋' : '－';
+    }
+
     async function loadData() {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 10000);
@@ -293,6 +316,8 @@
         document.getElementById('updateInfo').textContent =
           `${formattedDate}（${count.toLocaleString()}社）`;
         document.getElementById('noticeDate').textContent = `${formattedDate} 時点`;
+        document.getElementById('companiesSub').textContent =
+          `全 ${count.toLocaleString()} 社・タップして検索や各社の株価を表示します`;
         updateWeather(data, allStocks);
         render();
       } catch (e) {
@@ -409,7 +434,4 @@
 
     applyLevelUI();
     updateFilterButtons();
-    loadData();
-  </script>
-</body>
-</html>
+    
