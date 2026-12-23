@@ -26,8 +26,7 @@ jobs:
 
       - name: 株価データを自動更新する
         env:
-          JQUANTS_EMAIL: ${{ secrets.JQUANTS_EMAIL }}
-          JQUANTS_PASSWORD: ${{ secrets.JQUANTS_PASSWORD }}
+          JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
         run: python update_stocks.py
 
       - name: 更新したデータを保存する
