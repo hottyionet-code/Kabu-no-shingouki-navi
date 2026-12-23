@@ -13,39 +13,178 @@
         <h1 class="text-2xl font-bold text-sky-700">🚦 かぶの信号機ナビ</h1>
         <p class="text-xs text-slate-500">日本じゅうの会社を、信号機でかんたんチェック！</p>
       </div>
-      <div id="updateInfo" class="text-sm font-medium bg-sky-100 text-sky-800 px-3 py-1 rounded-full">
+      <div id="updateInfo" class="text-sm font-medium bg-sky-100 text-sky-800 px-3 py-1 rounded-full self-start sm:self-auto">
         データを読み込み中...
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 py-6">
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    <!-- リアルタイムではない注意書き -->
+    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-sm leading-relaxed">
+      <strong class="font-bold">⚠️ 注意書き：</strong>
+      ここに表示される株価は<strong>いま現在（リアルタイム）のものではありません</strong>。
+      現在の契約範囲にあわせた<strong id="noticeDate">基準日（2026-09-30 頃）</strong>時点のデータです。信号機は学習用の目安であり、売買をすすめるものではありません。
+    </div>
+
+    <!-- きょうの市場のお天気（自動計算） -->
+    <section class="bg-white p-5 rounded-2xl shadow-sm border border-sky-100">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div id="weatherIcon" class="text-5xl select-none" aria-hidden="true">⛅</div>
+          <div>
+            <div class="text-xs font-bold text-sky-700 uppercase tracking-wider">市場のムード（自動計算）</div>
+            <h2 id="weatherTitle" class="text-xl font-bold text-slate-800">お天気を集計中...</h2>
+            <p id="weatherComment" class="text-sm text-slate-600 mt-0.5">値上がりと値下がりの割合から計算しています。</p>
+          </div>
+        </div>
+        <div id="weatherCounts" class="flex flex-wrap gap-2 text-xs font-bold">
+          <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full">値上がり: -</span>
+          <span class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-full">値下がり: -</span>
+          <span class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full">変わらず: -</span>
+        </div>
+      </div>
+
+      <!-- 比率バー -->
+      <div class="mt-4">
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
+          <div id="barUp" class="bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          <div id="barFlat" class="bg-slate-300 transition-all duration-300" style="width: 0%"></div>
+          <div id="barDown" class="bg-rose-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div id="weatherRatioText" class="flex justify-between text-[11px] text-slate-500 mt-1.5">
+          <span>上がり 0%</span>
+          <span>横ばい 0%</span>
+          <span>下がり 0%</span>
+        </div>
+      </div>
+    </section>
+
     <!-- 検索＆フィルター -->
-    <div class="bg-white p-4 rounded-2xl shadow-sm mb-6 flex flex-col sm:flex-row gap-3">
+    <div class="bg-white p-4 rounded-2xl shadow-sm flex flex-col sm:flex-row gap-3">
       <input type="text" id="searchInput" placeholder="会社名や4ケタの数字でさがす（例：トヨタ、7203）"
         class="flex-1 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-sky-400">
-      <div class="flex gap-2">
-        <button onclick="setFilter('all')" class="filter-btn px-3 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold">すべて</button>
-        <button onclick="setFilter('green')" class="filter-btn px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-bold">🟢 チャンス</button>
-        <button onclick="setFilter('yellow')" class="filter-btn px-3 py-2 rounded-xl bg-amber-100 text-amber-800 text-sm font-bold">🟡 ようす見</button>
-        <button onclick="setFilter('red')" class="filter-btn px-3 py-2 rounded-xl bg-rose-100 text-rose-800 text-sm font-bold">🔴 高いかも</button>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold">すべて</button>
+        <button onclick="setFilter('green')" data-filter="green" class="filter-btn px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-bold">🟢 チャンス</button>
+        <button onclick="setFilter('yellow')" data-filter="yellow" class="filter-btn px-3 py-2 rounded-xl bg-amber-100 text-amber-800 text-sm font-bold">🟡 ようす見</button>
+        <button onclick="setFilter('red')" data-filter="red" class="filter-btn px-3 py-2 rounded-xl bg-rose-100 text-rose-800 text-sm font-bold">🔴 高いかも</button>
       </div>
     </div>
 
     <!-- 一覧表示（重くならないよう最初は60社ずつ表示） -->
     <div id="stockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
-    <div class="text-center mt-8">
+    <div class="text-center">
       <button id="loadMoreBtn" onclick="loadMore()" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-bold px-6 py-3 rounded-full shadow">
         もっと見る 👇
       </button>
     </div>
+
+    <!-- やさしい用語説明（ミニ辞典） -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <button type="button" onclick="toggleGlossary()"
+        class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+        <div>
+          <h2 class="font-bold text-slate-800">📖 やさしい用語説明（ミニ辞典）</h2>
+          <p class="text-xs text-slate-500">タップして「前日比」「終値」「信号機」などの意味を確認できます</p>
+        </div>
+        <span id="glossaryArrow" class="text-slate-500 font-bold text-lg">＋</span>
+      </button>
+      <div id="glossaryPanel" class="hidden px-5 pb-5 border-t border-slate-100 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div class="bg-slate-50 p-3 rounded-xl">
+          <div class="font-bold text-sky-700 mb-1">前日比（ぜんじつひ / %）</div>
+          <p class="text-xs text-slate-600">前の日と比べて、どれくらい上がったか・下がったかの割合です。</p>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-xl">
+          <div class="font-bold text-sky-700 mb-1">終値（おわりね）</div>
+          <p class="text-xs text-slate-600">その日の取引が終わったときのねだんです。この画面の「円」に使っています。</p>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-xl">
+          <div class="font-bold text-sky-700 mb-1">セクター（業種）</div>
+          <p class="text-xs text-slate-600">食品、銀行、自動車など、会社がやっているお仕事のグループです。</p>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-xl">
+          <div class="font-bold text-sky-700 mb-1">信号機（🟢・🟡・🔴）</div>
+          <p class="text-xs text-slate-600">その日の値動きから作った目安です。かならず得をするサインではありません。</p>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="max-w-5xl mx-auto px-4 pb-8 text-center text-xs text-slate-500">
+    ※ 表示株価はデータ取得対象期間内の日次データであり、リアルタイム株価ではありません。
+  </footer>
 
   <script>
     let allStocks = [];
     let currentFilter = 'all';
     let displayLimit = 60;
+
+    function formatDate(raw) {
+      if (!raw) return '不明';
+      const s = String(raw);
+      if (/^\d{8}$/.test(s)) {
+        return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+      }
+      return s;
+    }
+
+    function updateWeather(stocks) {
+      const total = stocks.length;
+      if (!total) return;
+
+      let up = 0, down = 0, flat = 0;
+      for (const s of stocks) {
+        const c = Number(s.change || 0);
+        if (c > 0) up++;
+        else if (c < 0) down++;
+        else flat++;
+      }
+
+      const upPct = (up / total) * 100;
+      const downPct = (down / total) * 100;
+      const flatPct = Math.max(0, 100 - upPct - downPct);
+      const diff = upPct - downPct;
+
+      let icon = '⛅', title = '晴れときどきくもり', comment = 'あがる会社とさがる会社がまざっているよ。';
+      if (diff >= 25) {
+        icon = '☀️'; title = '快晴（ひろく値上がり）'; comment = 'あがっている会社がとても多い日！元気な空気だよ。';
+      } else if (diff >= 10) {
+        icon = '🌤️'; title = '晴れ（値上がりやや多め）'; comment = 'プラスの会社が少し多め。明るめのムードだね。';
+      } else if (diff <= -30) {
+        icon = '☔'; title = '雨（ひろく値下がり）'; comment = 'さがっている会社が多い日。おちついてようすを見よう。';
+      } else if (diff <= -10) {
+        icon = '☁️'; title = 'くもり（値下がりやや多め）'; comment = 'ちょっとおちつきぎみ。あわてずチェックしよう。';
+      }
+
+      document.getElementById('weatherIcon').textContent = icon;
+      document.getElementById('weatherTitle').textContent = title;
+      document.getElementById('weatherComment').textContent = comment;
+
+      document.getElementById('weatherCounts').innerHTML = `
+        <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full">値上がり: ${up.toLocaleString()}社</span>
+        <span class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-full">値下がり: ${down.toLocaleString()}社</span>
+        <span class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full">変わらず: ${flat.toLocaleString()}社</span>
+      `;
+
+      document.getElementById('barUp').style.width = `${upPct.toFixed(1)}%`;
+      document.getElementById('barFlat').style.width = `${flatPct.toFixed(1)}%`;
+      document.getElementById('barDown').style.width = `${downPct.toFixed(1)}%`;
+
+      document.getElementById('weatherRatioText').innerHTML = `
+        <span>上がり ${upPct.toFixed(1)}%</span>
+        <span>横ばい ${flatPct.toFixed(1)}%</span>
+        <span>下がり ${downPct.toFixed(1)}%</span>
+      `;
+    }
+
+    function toggleGlossary() {
+      const panel = document.getElementById('glossaryPanel');
+      const arrow = document.getElementById('glossaryArrow');
+      const isHidden = panel.classList.toggle('hidden');
+      arrow.textContent = isHidden ? '＋' : '－';
+    }
 
     async function loadData() {
       try {
@@ -53,8 +192,11 @@
         if (!res.ok) throw new Error('まだデータがありません');
         const data = await res.json();
         allStocks = data.stocks || [];
+        const formattedDate = formatDate(data.updated_at);
         document.getElementById('updateInfo').textContent =
-          `データ日付: ${data.updated_at}（全 ${data.total_count} 社）`;
+          `データ日付: ${formattedDate}（全 ${Number(data.total_count || allStocks.length).toLocaleString()} 社）`;
+        document.getElementById('noticeDate').textContent = `${formattedDate} 時点`;
+        updateWeather(allStocks);
         render();
       } catch (e) {
         document.getElementById('updateInfo').textContent = 'データ準備中（自動更新ボタンを1回押してね）';
@@ -66,9 +208,18 @@
       }
     }
 
+    function updateFilterButtons() {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === currentFilter;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-sky-500', active);
+      });
+    }
+
     function setFilter(f) {
       currentFilter = f;
       displayLimit = 60;
+      updateFilterButtons();
       render();
     }
 
@@ -81,55 +232,4 @@
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const filtered = allStocks.filter(s => {
         const matchF = currentFilter === 'all' || s.signal === currentFilter;
-        const matchQ = !q || s.name.toLowerCase().includes(q) || s.code.includes(q);
-        return matchF && matchQ;
-      });
-
-      const grid = document.getElementById('stockGrid');
-      const slice = filtered.slice(0, displayLimit);
-
-      grid.innerHTML = slice.map(s => {
-        const badgeClass = s.signal === 'green' ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-          : s.signal === 'red' ? 'bg-rose-100 text-rose-800 border-rose-300'
-          : 'bg-amber-100 text-amber-800 border-amber-300';
-        const emoji = s.signal === 'green' ? '🟢' : s.signal === 'red' ? '🔴' : '🟡';
-        return `
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 hover:shadow-md transition">
-            <div class="flex justify-between items-start gap-2 mb-2">
-              <div>
-                <span class="text-xs text-slate-400 font-mono">${s.code} / ${s.sector}</span>
-                <h2 class="font-bold text-slate-800 leading-tight">${s.name}</h2>
-              </div>
-              <span class="text-xs font-bold px-2 py-1 rounded-full border ${badgeClass} whitespace-nowrap">
-                ${emoji} ${s.label}
-              </span>
-            </div>
-            <div class="flex items-baseline justify-between mt-3">
-              <div class="text-xl font-bold">${s.price.toLocaleString()} <span class="text-xs font-normal text-slate-500">円</span></div>
-              <div class="text-sm font-bold ${s.change >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-                ${s.change >= 0 ? '+' : ''}${s.change}%
-              </div>
-            </div>
-            <p class="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg">${s.reason}</p>
-            <div class="mt-3 flex justify-end">
-              <a href="https://finance.yahoo.co.jp/quote/${s.code}.T" target="_blank" rel="noopener"
-                class="text-xs text-sky-600 hover:underline font-bold">
-                おとな向け：Yahoo!ファイナンスで見る ↗
-              </a>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('loadMoreBtn').classList.toggle('hidden', filtered.length <= displayLimit);
-    }
-
-    document.getElementById('searchInput').addEventListener('input', () => {
-      displayLimit = 60;
-      render();
-    });
-
-    loadData();
-  </script>
-</body>
-</html>
+        const matchQ = !q || String(s.name || '').toLowerCase().includes(q
