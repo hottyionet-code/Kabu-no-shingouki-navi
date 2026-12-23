@@ -3,49 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>かぶの信号機ナビ（自動更新版）</title>
+  <title>かぶの信号機ナビ（レベル切り替え版）</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-sky-50 text-slate-800 font-sans">
   <header class="bg-white shadow-sm sticky top-0 z-10">
-    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div>
-        <h1 class="text-2xl font-bold text-sky-700">🚦 かぶの信号機ナビ</h1>
+        <h1 class="text-xl sm:text-2xl font-bold text-sky-700">🚦 かぶの信号機ナビ</h1>
         <p class="text-xs text-slate-500">日本じゅうの会社を、信号機でかんたんチェック！</p>
       </div>
-      <div id="updateInfo" class="text-sm font-medium bg-sky-100 text-sky-800 px-3 py-1 rounded-full self-start sm:self-auto">
-        データ確認中...
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="levelSelect" class="text-xs font-bold text-slate-600">表示レベル：</label>
+        <select id="levelSelect" onchange="setLevel(this.value)"
+          class="text-sm font-bold bg-sky-50 border border-sky-200 text-sky-900 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-400">
+          <option value="beginner">🌱 初級（はじめて）</option>
+          <option value="intermediate">🌿 中級（もっと知る）</option>
+          <option value="advanced">🌳 上級（くわしく見る）</option>
+        </select>
+        <div id="updateInfo" class="text-xs font-medium bg-slate-100 text-slate-700 px-3 py-1.5 rounded-full">
+          データ確認中...
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+  <main class="max-w-5xl mx-auto px-4 py-5 space-y-5">
     <!-- リアルタイムではない注意書き -->
-    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-sm leading-relaxed">
+    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed">
       <strong class="font-bold">⚠️ 注意書き：</strong>
       ここに表示される株価は<strong>いま現在（リアルタイム）のものではありません</strong>。
       現在の契約範囲にあわせた<strong id="noticeDate">基準日（2026-09-30 頃）</strong>時点のデータです。信号機は学習用の目安であり、売買をすすめるものではありません。
     </div>
 
     <!-- きょうの市場のお天気（自動計算） -->
-    <section class="bg-white p-5 rounded-2xl shadow-sm border border-sky-100">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <div id="weatherIcon" class="text-5xl select-none" aria-hidden="true">⛅</div>
+    <section class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-sky-100">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center gap-3 sm:gap-4">
+          <div id="weatherIcon" class="text-4xl sm:text-5xl select-none" aria-hidden="true">⛅</div>
           <div>
-            <div class="text-xs font-bold text-sky-700 uppercase tracking-wider">市場のムード（自動計算）</div>
-            <h2 id="weatherTitle" class="text-xl font-bold text-slate-800">お天気を集計中...</h2>
-            <p id="weatherComment" class="text-sm text-slate-600 mt-0.5">値上がりと値下がりの割合から計算しています。</p>
+            <div class="text-xs font-bold text-sky-700">きょうの市場のお天気</div>
+            <h2 id="weatherTitle" class="text-lg sm:text-xl font-bold text-slate-800">お天気を集計中...</h2>
+            <p id="weatherComment" class="text-xs sm:text-sm text-slate-600 mt-0.5">値上がりと値下がりの割合から計算しています。</p>
           </div>
         </div>
         <div id="weatherCounts" class="flex flex-wrap gap-2 text-xs font-bold">
-          <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full">値上がり: -</span>
-          <span class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-full">値下がり: -</span>
-          <span class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full">変わらず: -</span>
+          <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">値上がり: -</span>
+          <span class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1 rounded-full">値下がり: -</span>
+          <span class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded-full">変わらず: -</span>
         </div>
       </div>
 
-      <div class="mt-4">
+      <!-- 比率バー（中級・上級でパーセンテージ数値も表示） -->
+      <div class="mt-3">
         <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
           <div id="barUp" class="bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
           <div id="barFlat" class="bg-slate-300 transition-all duration-300" style="width: 0%"></div>
@@ -59,59 +69,69 @@
       </div>
     </section>
 
-    <!-- やさしい用語説明（ミニ辞典） -->
+    <!-- やさしい用語説明（レベルに応じて中身が変わる） -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <button type="button" onclick="toggleGlossary()"
-        class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+        class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
         <div>
-          <h2 class="font-bold text-slate-800">📖 やさしい用語説明（ミニ辞典）</h2>
-          <p class="text-xs text-slate-500">タップして「前日比」「終値」「移動平均線」「陽線・陰線」「出来高」などを確認できます</p>
+          <h2 id="glossaryHeading" class="font-bold text-slate-800 text-sm sm:text-base">📖 やさしい用語説明（初級）</h2>
+          <p id="glossarySub" class="text-xs text-slate-500">タップして、きほんの言葉を確認できます</p>
         </div>
         <span id="glossaryArrow" class="text-slate-500 font-bold text-lg">＋</span>
       </button>
       <div id="glossaryPanel" class="hidden px-5 pb-5 border-t border-slate-100 pt-4 space-y-4">
-        <div>
-          <h3 class="text-xs font-bold text-slate-400 mb-2">きほんの言葉</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div class="bg-slate-50 p-3 rounded-xl">
-              <div class="font-bold text-sky-700 mb-1">前日比（ぜんじつひ / %）</div>
-              <p class="text-xs text-slate-600">前の日と比べて、どれくらい上がったか・下がったかの割合です。</p>
-            </div>
-            <div class="bg-slate-50 p-3 rounded-xl">
-              <div class="font-bold text-sky-700 mb-1">終値（おわりね）</div>
-              <p class="text-xs text-slate-600">その日の取引が終わったときのねだんです。この画面の「円」に使っています。</p>
-            </div>
-            <div class="bg-slate-50 p-3 rounded-xl">
-              <div class="font-bold text-sky-700 mb-1">セクター（業種）</div>
-              <p class="text-xs text-slate-600">食品、銀行、自動車など、会社がやっているお仕事のグループです。</p>
-            </div>
-            <div class="bg-slate-50 p-3 rounded-xl">
-              <div class="font-bold text-sky-700 mb-1">信号機（🟢・🟡・🔴）</div>
-              <p class="text-xs text-slate-600">その日の値動きから作った目安です。かならず得をするサインではありません。</p>
-            </div>
+        <!-- 初級・中級・上級 共通の基本用語 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+          <div class="bg-slate-50 p-3 rounded-xl">
+            <div class="font-bold text-sky-700 mb-1">信号機（🟢・🟡・🔴）</div>
+            <p class="text-xs text-slate-600">その日の値動きから作った目安です。かならず得をするサインではありません。</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl">
+            <div class="font-bold text-sky-700 mb-1">終値（おわりね）</div>
+            <p class="text-xs text-slate-600">その日の取引が終わったときのねだんです。この画面の「円」に使っています。</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl">
+            <div class="font-bold text-sky-700 mb-1">前日比（%）</div>
+            <p class="text-xs text-slate-600">前と比べて、どれくらい上がったか・下がったかの割合です。</p>
           </div>
         </div>
 
-        <div>
-          <h3 class="text-xs font-bold text-slate-400 mb-2">Yahoo!ファイナンスのチャートを見るヒント</h3>
+        <!-- 中級・上級向け：チャート用語 -->
+        <div id="chartGlossaryBlock" class="hidden">
+          <h3 class="text-xs font-bold text-slate-400 mb-2">チャートを見るヒント（中級〜）</h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
             <div class="bg-sky-50/70 border border-sky-100 p-3 rounded-xl">
-              <div class="font-bold text-sky-800 mb-1">📈 移動平均線（いどうへいきんせん）</div>
+              <div class="font-bold text-sky-800 mb-1">📈 移動平均線</div>
               <p class="text-xs text-slate-600 leading-relaxed">
-                過去5日や25日などの「ねだんの平均」をつないだ線です。線が上向きなら元気な流れ、下向きなら下がりぎみの流れがわかります。
+                過去5日や25日などの「ねだんの平均」をつないだ線です。上向きなら元気な流れ、下向きなら下がりぎみです。
               </p>
             </div>
             <div class="bg-sky-50/70 border border-sky-100 p-3 rounded-xl">
-              <div class="font-bold text-sky-800 mb-1">🕯️ 陽線（ようせん）と陰線（いんせん）</div>
+              <div class="font-bold text-sky-800 mb-1">🕯️ 陽線と陰線</div>
               <p class="text-xs text-slate-600 leading-relaxed">
-                朝のねだんより終わりが高かった日が<strong>陽線</strong>（赤や白のぼう）、安かった日が<strong>陰線</strong>（青や黒のぼう）です。その日の勝負の結果みたいなものです。
+                朝より終わりが高かった日が<strong>陽線</strong>、安かった日が<strong>陰線</strong>です。
               </p>
             </div>
             <div class="bg-sky-50/70 border border-sky-100 p-3 rounded-xl">
               <div class="font-bold text-sky-800 mb-1">📊 出来高（できだか）</div>
               <p class="text-xs text-slate-600 leading-relaxed">
-                その日に売買された株の「数」です。下のぼうグラフが高いほど、たくさんの人が注目して売買しているサインになります。
+                その日に売買された株の「数」です。多いほど注目されているサインになります。
               </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 上級向け：市場区分・業種 -->
+        <div id="advGlossaryBlock" class="hidden">
+          <h3 class="text-xs font-bold text-slate-400 mb-2">さらにくわしい項目（上級）</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div class="bg-indigo-50/70 border border-indigo-100 p-3 rounded-xl">
+              <div class="font-bold text-indigo-800 mb-1">セクター（業種）</div>
+              <p class="text-xs text-slate-600">食品、銀行、自動車など、会社がやっているお仕事のグループです。</p>
+            </div>
+            <div class="bg-indigo-50/70 border border-indigo-100 p-3 rounded-xl">
+              <div class="font-bold text-indigo-800 mb-1">市場区分（プライム・スタンダード・グロース）</div>
+              <p class="text-xs text-slate-600">会社の規模や上場ルールのちがいを表すグループです。</p>
             </div>
           </div>
         </div>
@@ -147,12 +167,49 @@
   <script>
     let allStocks = [];
     let currentFilter = 'all';
+    let currentLevel = localStorage.getItem('kabu_navi_level') || 'beginner';
     let displayLimit = 45;
+    let lastData = null;
 
     function formatDate(raw) {
       if (!raw) return '不明';
       const s = String(raw);
       return /^\d{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}` : s;
+    }
+
+    function applyLevelUI() {
+      const select = document.getElementById('levelSelect');
+      if (select) select.value = currentLevel;
+
+      const isMidOrUp = currentLevel === 'intermediate' || currentLevel === 'advanced';
+      const isAdv = currentLevel === 'advanced';
+
+      const headingMap = {
+        beginner: '📖 やさしい用語説明（初級）',
+        intermediate: '📖 用語説明・チャートのヒント（中級）',
+        advanced: '📖 用語説明・市場とチャート（上級）'
+      };
+      const subMap = {
+        beginner: 'タップして、きほんの3つの言葉を確認できます',
+        intermediate: 'タップして、移動平均線・陽線/陰線・出来高も確認できます',
+        advanced: 'タップして、セクターや市場区分などすべての言葉を確認できます'
+      };
+
+      document.getElementById('glossaryHeading').textContent = headingMap[currentLevel];
+      document.getElementById('glossarySub').textContent = subMap[currentLevel];
+      document.getElementById('chartGlossaryBlock').classList.toggle('hidden', !isMidOrUp);
+      document.getElementById('advGlossaryBlock').classList.toggle('hidden', !isAdv);
+      document.getElementById('weatherRatioText').classList.toggle('hidden', !isMidOrUp);
+    }
+
+    function setLevel(level) {
+      currentLevel = level;
+      localStorage.setItem('kabu_navi_level', level);
+      applyLevelUI();
+      if (allStocks.length) {
+        updateWeather(lastData, allStocks);
+        render();
+      }
     }
 
     function updateWeather(data, stocks) {
@@ -193,10 +250,14 @@
       document.getElementById('weatherTitle').textContent = title;
       document.getElementById('weatherComment').textContent = comment;
 
+      const countLabel = currentLevel === 'beginner'
+        ? { up: '上がり', down: '下がり', flat: 'かわらず' }
+        : { up: '値上がり', down: '値下がり', flat: '変わらず' };
+
       document.getElementById('weatherCounts').innerHTML = `
-        <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full">値上がり: ${up.toLocaleString()}社</span>
-        <span class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-full">値下がり: ${down.toLocaleString()}社</span>
-        <span class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full">変わらず: ${flat.toLocaleString()}社</span>
+        <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">${countLabel.up}: ${up.toLocaleString()}社</span>
+        <span class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1 rounded-full">${countLabel.down}: ${down.toLocaleString()}社</span>
+        <span class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded-full">${countLabel.flat}: ${flat.toLocaleString()}社</span>
       `;
 
       document.getElementById('barUp').style.width = `${upPct.toFixed(1)}%`;
@@ -224,12 +285,13 @@
         const res = await fetch('./stocks.json?t=' + Date.now(), { signal: controller.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        lastData = data;
         allStocks = Array.isArray(data.stocks) ? data.stocks : [];
         const formattedDate = formatDate(data.updated_at);
         const count = Number(data.total_count || allStocks.length);
 
         document.getElementById('updateInfo').textContent =
-          `データ日付: ${formattedDate}（全 ${count.toLocaleString()} 社）`;
+          `${formattedDate}（${count.toLocaleString()}社）`;
         document.getElementById('noticeDate').textContent = `${formattedDate} 時点`;
         updateWeather(data, allStocks);
         render();
@@ -277,6 +339,9 @@
         return matchF && matchQ;
       });
 
+      const isMidOrUp = currentLevel === 'intermediate' || currentLevel === 'advanced';
+      const isAdv = currentLevel === 'advanced';
+
       const grid = document.getElementById('stockGrid');
       const slice = filtered.slice(0, displayLimit);
 
@@ -287,12 +352,34 @@
         const emoji = s.signal === 'green' ? '🟢' : s.signal === 'red' ? '🔴' : '🟡';
         const changeNum = Number(s.change || 0);
         const priceNum = Number(s.price || 0);
+
+        const metaLine = isAdv
+          ? `${s.code} / ${s.sector || 'その他'}${s.market ? ' / ' + s.market : ''}`
+          : isMidOrUp
+            ? `${s.code} / ${s.sector || 'その他'}`
+            : `${s.code}`;
+
+        const linksHtml = isMidOrUp
+          ? `
+            <div class="mt-3 pt-2 border-t border-slate-100 flex flex-wrap justify-end gap-3">
+              <a href="https://finance.yahoo.co.jp/quote/${s.code}.T" target="_blank" rel="noopener"
+                class="text-xs text-sky-600 hover:underline font-bold">
+                Yahoo!ファイナンス ↗
+              </a>
+              ${isAdv ? `
+              <a href="https://kabutan.jp/stock/?code=${s.code}" target="_blank" rel="noopener"
+                class="text-xs text-indigo-600 hover:underline font-bold">
+                かぶたん ↗
+              </a>` : ''}
+            </div>`
+          : '';
+
         return `
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between">
             <div>
               <div class="flex justify-between items-start gap-2 mb-2">
                 <div>
-                  <span class="text-xs text-slate-400 font-mono">${s.code} / ${s.sector}</span>
+                  <span class="text-xs text-slate-400 font-mono">${metaLine}</span>
                   <h2 class="font-bold text-slate-800 leading-tight">${s.name}</h2>
                 </div>
                 <span class="text-xs font-bold px-2 py-1 rounded-full border ${badgeClass} whitespace-nowrap">
@@ -307,16 +394,7 @@
               </div>
               <p class="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg">${s.reason}</p>
             </div>
-            <div class="mt-3 pt-2 border-t border-slate-100 flex flex-wrap justify-end gap-3">
-              <a href="https://finance.yahoo.co.jp/quote/${s.code}.T" target="_blank" rel="noopener"
-                class="text-xs text-sky-600 hover:underline font-bold">
-                Yahoo!ファイナンス ↗
-              </a>
-              <a href="https://kabutan.jp/stock/?code=${s.code}" target="_blank" rel="noopener"
-                class="text-xs text-indigo-600 hover:underline font-bold">
-                かぶたん ↗
-              </a>
-            </div>
+            ${linksHtml}
           </div>
         `;
       }).join('');
@@ -329,6 +407,7 @@
       render();
     });
 
+    applyLevelUI();
     updateFilterButtons();
     loadData();
   </script>
